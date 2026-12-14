@@ -9976,19 +9976,33 @@ function removeOffrePrixLine(id) {
 function updateOffrePrixLine(id, field, value) {
   const line = offrePrixLineItems.find((item) => item.id === id);
   if (!line) return;
-  line[field] = value;
   const row = offrePrixLines?.querySelector(`[data-offre-line="${CSS.escape(id)}"]`);
+  const purchasePrice = getOffrePrixPurchasePrice(line.ref);
+  if (field === "margin") {
+    const marginPercent = parseOffrePrixMoney(value);
+    const marginInput = row?.querySelector('[data-offre-field="margin"]');
+    const canCalculate = purchasePrice != null && purchasePrice >= 0 && marginPercent != null && marginPercent < 100;
+    if (marginInput) {
+      if (!canCalculate && String(value).trim() !== "") marginInput.setAttribute("aria-invalid", "true");
+      else marginInput.removeAttribute("aria-invalid");
+    }
+    if (canCalculate) {
+      line.price = Math.round((purchasePrice / (1 - (marginPercent / 100))) * 100) / 100;
+      const priceInput = row?.querySelector('[data-offre-field="price"]');
+      if (priceInput) priceInput.value = Number(line.price).toFixed(2).replace(".", ",");
+    }
+  } else {
+    line[field] = value;
+  }
   if (row) {
-    const purchasePrice = getOffrePrixPurchasePrice(line.ref);
-    const sellingPrice = Number(line.price) || 0;
+    const sellingPrice = parseOffrePrixMoney(line.price) || 0;
     const margin = purchasePrice != null && sellingPrice > 0 ? 1 - (purchasePrice / sellingPrice) : null;
     const amount = sellingPrice * (Number(line.qty) || 0);
     const marginCell = row.querySelector("[data-offre-margin]");
+    const marginInput = row.querySelector('[data-offre-field="margin"]');
     const amountCell = row.querySelector("[data-offre-amount]");
-    if (marginCell) {
-      marginCell.textContent = margin == null ? "—" : `${(margin * 100).toFixed(1).replace(".", ",")}%`;
-      marginCell.classList.toggle("is-low", margin != null && margin < 0.3);
-    }
+    if (field !== "margin" && marginInput) marginInput.value = margin == null ? "" : (margin * 100).toFixed(1).replace(".", ",");
+    marginCell?.classList.toggle("is-low", margin != null && margin < 0.3);
     if (amountCell) amountCell.textContent = formatter.format(amount);
   }
   renderOffrePrixTotal();
@@ -10158,9 +10172,10 @@ function renderOffrePrixLines() {
   if (offrePrixLines) {
     offrePrixLines.innerHTML = offrePrixLineItems.map((line, index) => {
       const product = findProduct(line.ref);
-      const amount = (Number(line.price) || 0) * (Number(line.qty) || 0);
+      const amount = (parseOffrePrixMoney(line.price) || 0) * (Number(line.qty) || 0);
       const purchasePrice = getOffrePrixPurchasePrice(line.ref);
-      const margin = purchasePrice != null && Number(line.price) > 0 ? 1 - (purchasePrice / Number(line.price)) : null;
+      const sellingPrice = parseOffrePrixMoney(line.price) || 0;
+      const margin = purchasePrice != null && sellingPrice > 0 ? 1 - (purchasePrice / sellingPrice) : null;
       return `
         <tr data-offre-line="${escapeHtml(line.id)}">
           <td class="quote-ref-cell"><div class="offre-ref-wrap"><span class="offre-line-handle" draggable="true" data-offre-drag="${escapeHtml(line.id)}" title="Glisser pour déplacer la ligne" aria-hidden="true">${OFFRE_GRIP_ICON}</span><input type="text" value="${escapeHtml(line.ref)}" list="productRefs" placeholder="Référence ${index + 1}" data-offre-field="ref" /></div></td>
@@ -10169,7 +10184,7 @@ function renderOffrePrixLines() {
           <td class="numeric offre-prix-purchase">${purchasePrice == null ? "—" : `<strong>${formatter.format(purchasePrice)}</strong>`}</td>
           <td class="offre-prix-prenet">${renderOffrePrixClientNetPrices(product, line.qty)}</td>
           <td class="quote-qty-cell"><input type="text" inputmode="decimal" value="${escapeHtml(line.price)}" data-offre-field="price" aria-label="Prix net HT" /></td>
-          <td class="numeric offre-prix-margin${margin != null && margin < 0.3 ? " is-low" : ""}" data-offre-margin>${margin == null ? "—" : `${(margin * 100).toFixed(1).replace(".", ",")}%`}</td>
+          <td class="numeric offre-prix-margin${margin != null && margin < 0.3 ? " is-low" : ""}" data-offre-margin><label class="offre-prix-margin-input"><span class="is-visually-hidden">Marge en pourcentage</span><input type="text" inputmode="decimal" value="${margin == null ? "" : (margin * 100).toFixed(1).replace(".", ",")}" placeholder="—" data-offre-field="margin" aria-label="Marge en pourcentage" ${purchasePrice == null ? "disabled title=\"Prix d'achat indisponible\"" : ""} /><span aria-hidden="true">%</span></label></td>
           <td data-offre-amount>${formatter.format(amount)}</td>
           <td class="offre-line-actions">
             <button class="offre-line-menu-btn" type="button" data-offre-menu="${escapeHtml(line.id)}" aria-haspopup="menu" aria-label="Actions sur la ligne" title="Actions sur la ligne">${OFFRE_MORE_ICON}</button>
@@ -10190,7 +10205,7 @@ function getOffrePrixRows() {
         ref: line.ref,
         designation: product ? product.name : (line.designation || ""),
         quantity: Math.max(Number(line.qty) || 0, 0),
-        price: Number(line.price) || 0,
+        price: parseOffrePrixMoney(line.price) || 0,
       };
     });
 }
