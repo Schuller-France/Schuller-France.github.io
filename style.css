@@ -151,6 +151,11 @@ body {
 .offre-prix-no-prenet { color: #9ca3af; font-size: 12px; font-weight: 700; }
 .offre-prix-margin { color: #15803d; font-size: 17px; font-weight: 950; }
 .offre-prix-margin.is-low { color: #dc2626; }
+.offre-prix-margin-input { display: flex; align-items: center; gap: 5px; }
+.offre-prix-margin-input input { min-width: 0; min-height: 52px; padding: 10px 8px; text-align: right; color: inherit; font-size: 17px; font-weight: 950; }
+.offre-prix-margin-input input[aria-invalid="true"] { border-color: #dc2626; background: #fff1f2; }
+.offre-prix-margin-input input:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+.offre-prix-margin-input span:last-child { flex: 0 0 auto; }
 .quote-history-actions button { border: 1px solid var(--line); border-radius: 999px; background: var(--white); padding: 8px 10px; color: var(--dark); font-weight: 900; cursor: pointer; }
 .quote-history-actions button:hover { border-color: var(--red); color: var(--red); }
 .quote-history-actions .quote-history-delete { width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--red); background: #fff1f2; border-color: #fecdd3; font-size: 20px; }
