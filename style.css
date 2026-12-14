@@ -11184,12 +11184,13 @@ body.dark-theme .offre-line-menu-btn:hover, body.dark-theme .offre-line-menu-btn
 .offre-prix-send-status:empty { display: none; }
 @media (max-width: 760px), (hover: none) { .offre-line-handle { display: none; } }
 @media (max-width: 760px) { .offre-prix-send-status { text-align: left; } }
-.offre-prix-message-field { display: grid; gap: 6px; flex: 1 1 100%; order: 10; }
-.offre-prix-message-field span { font-size: 12px; font-weight: 800; color: #374151; }
+.offre-prix-message-field { display: grid; gap: 9px; flex: 1 1 100%; order: 10; margin-top: 8px; }
+.offre-prix-message-field span { font-size: 14px; font-weight: 850; color: #374151; }
 .offre-prix-message-field em { font-style: normal; font-weight: 600; color: #8a919c; }
-.offre-prix-message-field textarea { width: 100%; min-height: 72px; padding: 10px 12px; border: 1px solid #d7dbe0; border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; background: #fff; color: #111827; }
+.offre-prix-message-field textarea { width: 100%; min-height: 190px; padding: 16px 18px; border: 1px solid #cfd5dd; border-radius: 14px; font: inherit; font-size: 16px; line-height: 1.55; resize: vertical; background: #fff; color: #111827; box-shadow: inset 0 1px 2px rgba(17, 24, 39, .04); }
 .offre-prix-message-field textarea:focus { outline: none; border-color: #e30613; box-shadow: 0 0 0 3px rgba(227, 6, 19, .12); }
-.offre-prix-message-field small { color: #8a919c; font-size: 11px; }
+.offre-prix-message-field small { color: #6b7280; font-size: 12px; line-height: 1.4; }
+body.tablet-mode .offre-prix-message-field textarea { min-height: 220px; padding: 18px; font-size: 18px; }
 body.dark-theme .offre-prix-message-field textarea { background: #1f2329; border-color: #3a404a; color: #e5e7eb; }
 body.dark-theme .offre-prix-message-field span { color: #d1d5db; }
 #offrePrixCancelEdit, #offrePrixSaveDraft, #offrePrixSend { order: 20; }
