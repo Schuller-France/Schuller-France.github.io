@@ -9993,6 +9993,22 @@ function updateOffrePrixLine(id, field, value) {
     }
   } else {
     line[field] = value;
+    if (field === "qty") {
+      const product = findProduct(line.ref);
+      const quantity = Math.max(parseAmount(value), 0);
+      if (product) {
+        const automaticPrice = quantity > 0
+          ? getOffrePrixUnitPrice(product, quantity)
+          : Number(product.price) || 0;
+        if (automaticPrice > 0) {
+          line.price = automaticPrice;
+          const priceInput = row?.querySelector('[data-offre-field="price"]');
+          if (priceInput) priceInput.value = Number(automaticPrice).toFixed(2).replace(".", ",");
+        }
+        const prenetCell = row?.querySelector("[data-offre-prenet]");
+        if (prenetCell) prenetCell.innerHTML = renderOffrePrixClientNetPrices(product, quantity);
+      }
+    }
   }
   if (row) {
     const sellingPrice = parseOffrePrixMoney(line.price) || 0;
@@ -10182,7 +10198,7 @@ function renderOffrePrixLines() {
           <td class="quote-name-cell ${product || line.designation ? "" : "empty-product"}">${product ? escapeHtml(product.name) : line.designation ? escapeHtml(line.designation) : "Saisir une référence"}</td>
           <td class="quote-qty-cell"><input type="text" inputmode="numeric" pattern="[0-9]*" value="${escapeHtml(line.qty)}" data-offre-field="qty" aria-label="Quantité" /></td>
           <td class="numeric offre-prix-purchase">${purchasePrice == null ? "—" : `<strong>${formatter.format(purchasePrice)}</strong>`}</td>
-          <td class="offre-prix-prenet">${renderOffrePrixClientNetPrices(product, line.qty)}</td>
+          <td class="offre-prix-prenet" data-offre-prenet>${renderOffrePrixClientNetPrices(product, line.qty)}</td>
           <td class="quote-qty-cell"><input type="text" inputmode="decimal" value="${escapeHtml(line.price)}" data-offre-field="price" aria-label="Prix net HT" /></td>
           <td class="numeric offre-prix-margin${margin != null && margin < 0.3 ? " is-low" : ""}" data-offre-margin><label class="offre-prix-margin-input"><span class="is-visually-hidden">Marge en pourcentage</span><input type="text" inputmode="decimal" value="${margin == null ? "" : (margin * 100).toFixed(1).replace(".", ",")}" placeholder="—" data-offre-field="margin" aria-label="Marge en pourcentage" ${purchasePrice == null ? "disabled title=\"Prix d'achat indisponible\"" : ""} /><span aria-hidden="true">%</span></label></td>
           <td data-offre-amount>${formatter.format(amount)}</td>
