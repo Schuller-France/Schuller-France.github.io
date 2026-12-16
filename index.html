@@ -20,22 +20,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="application-name" content="Schuller" />
     <meta name="msapplication-TileColor" content="#e30613" />
-    <link rel="manifest" href="manifest.webmanifest?v=20261216comparatif1" />
-    <link rel="icon" href="assets/favicon.ico?v=20261216comparatif1" sizes="any" />
-    <link rel="icon" href="assets/favicon-32.png?v=20261216comparatif1" type="image/png" sizes="32x32" />
-    <link rel="icon" href="assets/favicon-16.png?v=20261216comparatif1" type="image/png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261216comparatif1" />
+    <link rel="manifest" href="manifest.webmanifest?v=20261216margecommande1" />
+    <link rel="icon" href="assets/favicon.ico?v=20261216margecommande1" sizes="any" />
+    <link rel="icon" href="assets/favicon-32.png?v=20261216margecommande1" type="image/png" sizes="32x32" />
+    <link rel="icon" href="assets/favicon-16.png?v=20261216margecommande1" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261216margecommande1" />
     <title>Saisie de commande</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=20261216comparatif1" />
+    <link rel="stylesheet" href="style.css?v=20261216margecommande1" />
   </head>
   <body>
     <section class="login-view" id="loginView" aria-labelledby="loginTitle">
       <img class="login-logo" src="assets/schuller-logo.png" alt="Schuller Eh'Klar" />
-      <script src="assets/splash.js?v=20261216comparatif1" data-wordmark="assets/wordmark.png" data-logo-selector=".login-logo" data-skip-if-session="schullerRememberedSession,orderEntryUser"></script>
+      <script src="assets/splash.js?v=20261216margecommande1" data-wordmark="assets/wordmark.png" data-logo-selector=".login-logo" data-skip-if-session="schullerRememberedSession,orderEntryUser"></script>
       <form class="login-card" id="loginForm">
         <p class="eyebrow">Schuller Eh'Klar France</p>
         <h1 id="loginTitle">Connexion commercial</h1>
@@ -2420,7 +2420,10 @@
               <button class="ghost-button compact quote-add-line" type="button" id="offrePrixAddLine">Ajouter une ligne vide</button>
               <button class="ghost-button compact quote-add-line" type="button" id="offrePrixClearLines">Supprimer toutes les lignes</button>
               <div class="quote-actions">
-                <span class="offre-prix-total-label">Total net HT&nbsp;: <strong id="offrePrixTotal">0,00&nbsp;&euro;</strong></span>
+                <div class="offre-prix-totals">
+                  <span class="offre-prix-total-label">Total net HT&nbsp;: <strong id="offrePrixTotal">0,00&nbsp;&euro;</strong></span>
+                  <span class="offre-prix-margin-total-label" id="offrePrixMarginTotalLabel">Marge totale&nbsp;: <strong id="offrePrixMarginTotal">—</strong></span>
+                </div>
               </div>
               <p class="tarif-send-status offre-prix-send-status" id="offrePrixStatus" role="status" aria-live="polite"></p>
               <div class="quote-actions">
@@ -2609,13 +2612,13 @@
       <button type="button" id="pwaUpdateRefresh">Mettre a jour maintenant</button>
     </div>
 
-    <script src="tarifs.js?v=20261216comparatif1" charset="UTF-8"></script>
+    <script src="tarifs.js?v=20261216margecommande1" charset="UTF-8"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-    <script src="script.js?v=20261216comparatif1" charset="UTF-8"></script>
-    <script src="assets/guide-data.js?v=20261216comparatif1" charset="UTF-8"></script>
-    <script src="assets/guide-produits.js?v=20261216comparatif1" charset="UTF-8"></script>
+    <script src="script.js?v=20261216margecommande1" charset="UTF-8"></script>
+    <script src="assets/guide-data.js?v=20261216margecommande1" charset="UTF-8"></script>
+    <script src="assets/guide-produits.js?v=20261216margecommande1" charset="UTF-8"></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

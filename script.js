@@ -526,6 +526,8 @@ const offrePrixLines = document.querySelector("#offrePrixLines");
 const offrePrixAddLine = document.querySelector("#offrePrixAddLine");
 const offrePrixClearLines = document.querySelector("#offrePrixClearLines");
 const offrePrixTotal = document.querySelector("#offrePrixTotal");
+const offrePrixMarginTotal = document.querySelector("#offrePrixMarginTotal");
+const offrePrixMarginTotalLabel = document.querySelector("#offrePrixMarginTotalLabel");
 const offrePrixPreview = document.querySelector("#offrePrixPreview");
 const offrePrixExportCsv = document.querySelector("#offrePrixExportCsv");
 const offrePrixValidUntil = document.querySelector("#offrePrixValidUntil");
@@ -10330,8 +10332,35 @@ function getOffrePrixRows() {
 
 function renderOffrePrixTotal() {
   if (!offrePrixTotal) return;
-  const total = getOffrePrixRows().reduce((sum, row) => sum + row.price * row.quantity, 0);
+  const rows = getOffrePrixRows();
+  const total = rows.reduce((sum, row) => sum + row.price * row.quantity, 0);
   offrePrixTotal.textContent = formatter.format(total);
+  if (!offrePrixMarginTotal) return;
+
+  let totalMargin = 0;
+  let knownRevenue = 0;
+  let knownLines = 0;
+  let eligibleLines = 0;
+  rows.forEach((row) => {
+    if (row.quantity <= 0 || row.price <= 0) return;
+    eligibleLines += 1;
+    const purchasePrice = getOffrePrixPurchasePrice(row.ref);
+    if (purchasePrice == null) return;
+    const revenue = row.price * row.quantity;
+    totalMargin += (row.price - purchasePrice) * row.quantity;
+    knownRevenue += revenue;
+    knownLines += 1;
+  });
+
+  const marginPct = knownRevenue > 0 ? totalMargin / knownRevenue : null;
+  const coverage = eligibleLines > 0 && knownLines < eligibleLines ? ` · calcul sur ${knownLines}/${eligibleLines} lignes` : "";
+  offrePrixMarginTotal.textContent = marginPct == null
+    ? "—"
+    : `${formatter.format(totalMargin)} (${(marginPct * 100).toFixed(1).replace(".", ",")} %)${coverage}`;
+  offrePrixMarginTotalLabel?.classList.toggle("is-low", marginPct != null && marginPct < 0.3);
+  if (offrePrixMarginTotalLabel) {
+    offrePrixMarginTotalLabel.title = coverage ? "Certaines lignes n'ont pas de prix d'achat disponible." : "Marge calculée sur le total net HT à partir des prix d'achat disponibles.";
+  }
 }
 
 // Import d'un fichier dans l'offre de prix (30/09/2026).
