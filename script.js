@@ -38,6 +38,7 @@ let adminPrenetSortField = null; // "quantity" | "price" | null (tri par defaut 
 let adminPrenetSortDirection = "asc"; // "asc" | "desc"
 let adminPurchaseCatalog = []; // [{ref, designation, sellingPrice}]
 let adminPurchaseLastDiff = null; // { date, previousDate, rows: [...], summary: {...} }
+let adminPurchaseHistoryDates = [];
 let adminPurchaseLoaded = false;
 let adminPurchaseImporting = false;
 let adminPurchaseSortField = null; // "sellingPrice" | "newPa" | "gap" | "margin" | null
@@ -1004,7 +1005,7 @@ const POST_SERVICE_TIMEOUT_BY_ACTION = {
   getClientArticleStats: 60000,
   getDashboardStats: 125000,
   getDeliveryOrderHistory: 60000,
-  getPurchaseComparatif: 60000, getRuptureComparatif: 60000, getRuptureHistory: 60000,
+  getPurchaseComparatif: 60000, getPurchasePriceHistory: 120000, getRuptureComparatif: 60000, getRuptureHistory: 60000,
   getStockComparatif: 60000, getStockHistory: 60000, getStockAlertThresholds: 60000,
   getAntiErosionRequests: 60000, getPriceOffers: 60000, getMyExpenseDrafts: 60000,
   getExpenseReports: 60000, getPromotions: 60000, getReliquatsReprises: 60000,
@@ -1026,8 +1027,8 @@ const POST_SERVICE_RETRYABLE_ACTIONS = new Set([
   "getClientArticleStats",
   "getDashboardStats", "getPromotions", "getReliquatsReprises", "getProspectionData",
   "getPriceOffers", "getMyExpenseDrafts",
-  "getPurchaseComparatif", "getRuptureComparatif", "getStockComparatif",
-  "getPurchaseHistory", "getRuptureHistory", "getStockHistory",
+  "getPurchaseComparatif", "getPurchasePriceHistory", "getRuptureComparatif", "getStockComparatif",
+  "getRuptureHistory", "getStockHistory",
   "buildOffrePrixPdf", "buildAdminPrenetPricesPdf",
   "login", "session",
 ]);
@@ -3387,6 +3388,7 @@ async function loadPurchaseComparatif() {
     const result = await postService({ action: "getPurchaseComparatif", ...refreshParam("purchase") });
     adminPurchaseCatalog = Array.isArray(result.catalog) ? result.catalog : [];
     adminPurchaseLastDiff = result.lastDiff || null;
+    adminPurchaseHistoryDates = Array.isArray(result.historyDates) ? result.historyDates : [];
     adminPurchaseLoaded = true;
     if (adminPurchaseStatus) adminPurchaseStatus.textContent = "";
   } catch (error) {
@@ -3486,7 +3488,7 @@ function renderAdminPurchaseSummary() {
   if (adminPurchaseCountMargeFaible) adminPurchaseCountMargeFaible.textContent = formatNumber(summary.margeFaible || 0);
   if (adminPurchaseLastImport) {
     adminPurchaseLastImport.textContent = adminPurchaseLastDiff
-      ? `Dernier import : ${adminPurchaseLastDiff.date}${adminPurchaseLastDiff.previousDate ? ` (comparé au ${adminPurchaseLastDiff.previousDate})` : " (premier import)"}`
+      ? `Dernier import : ${adminPurchaseLastDiff.date}${adminPurchaseLastDiff.previousDate ? ` (comparé au ${adminPurchaseLastDiff.previousDate})` : " (premier import)"}${adminPurchaseHistoryDates.length ? ` · ${adminPurchaseHistoryDates.length} date(s) conservée(s)` : ""}`
       : "Aucun import pour le moment.";
   }
   adminPurchaseSummary?.querySelectorAll("[data-admin-purchase-filter]").forEach((button) => {
@@ -3560,6 +3562,17 @@ async function exportAdminPurchaseComparatif() {
 
   try {
     const ExcelJS = await loadExcelJs();
+    let purchaseHistory = { dates: [], items: {} };
+    try {
+      const historyResult = await postService({ action: "getPurchasePriceHistory" });
+      purchaseHistory = {
+        dates: Array.isArray(historyResult.dates) ? historyResult.dates : [],
+        items: historyResult.items && typeof historyResult.items === "object" ? historyResult.items : {},
+      };
+    } catch (historyError) {
+      // The latest comparison remains exportable if the historical endpoint is
+      // temporarily unavailable (for example during the first deployment).
+    }
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Schuller Eh'Klar France";
     workbook.created = new Date();
@@ -3626,10 +3639,62 @@ async function exportAdminPurchaseComparatif() {
     });
 
     sheet.autoFilter = { from: "A5", to: `K${5 + rows.length}` };
+
+    if (purchaseHistory.dates.length && Object.keys(purchaseHistory.items).length) {
+      const historyDates = purchaseHistory.dates.slice();
+      const historySheet = workbook.addWorksheet("Historique long terme", {
+        views: [{ state: "frozen", ySplit: 5, xSplit: 2, showGridLines: false }],
+        pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+      });
+      const historyHeaders = ["Référence", "Désignation", ...historyDates, "Premier PA", "Dernier PA", "Évolution €", "Évolution %"];
+      historySheet.columns = historyHeaders.map((_, index) => ({ width: index === 1 ? 46 : index === 0 ? 15 : 14 }));
+      const lastColumnLetter = historySheet.getColumn(historyHeaders.length).letter;
+      historySheet.mergeCells(`A1:${lastColumnLetter}1`);
+      historySheet.getCell("A1").value = "Historique complet des prix d'achat";
+      historySheet.getCell("A1").font = { bold: true, size: 20, color: { argb: "FF171717" } };
+      historySheet.getRow(1).height = 30;
+      historySheet.mergeCells(`A2:${lastColumnLetter}2`);
+      historySheet.getCell("A2").value = `${historyDates.length} import(s) conservé(s) · du ${historyDates[0]} au ${historyDates[historyDates.length - 1]}`;
+      historySheet.getCell("A2").font = { size: 10, color: { argb: "FF5F6B7A" } };
+      historySheet.mergeCells(`A3:${lastColumnLetter}3`);
+      historySheet.getCell("A3").value = "Une colonne par import permet de suivre chaque hausse ou baisse dans le temps.";
+      historySheet.getCell("A3").font = { italic: true, size: 10, color: { argb: "FF374151" } };
+      const historyHeader = historySheet.getRow(5);
+      historyHeader.values = historyHeaders;
+      historyHeader.height = 28;
+      historyHeader.eachCell((cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE30613" } };
+        cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 };
+        cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      });
+      const historyRows = Object.values(purchaseHistory.items).sort((a, b) => String(a.ref || "").localeCompare(String(b.ref || ""), "fr", { numeric: true }));
+      historyRows.forEach((item, index) => {
+        const values = historyDates.map((date) => item.prices?.[date] != null ? Number(item.prices[date]) : null);
+        const available = values.filter((value) => value != null && Number.isFinite(value));
+        const firstPrice = available.length ? available[0] : null;
+        const lastPrice = available.length ? available[available.length - 1] : null;
+        const evolution = firstPrice != null && lastPrice != null ? lastPrice - firstPrice : null;
+        const evolutionPct = evolution != null && firstPrice ? evolution / firstPrice : null;
+        const line = historySheet.getRow(6 + index);
+        line.values = [String(item.ref || ""), item.designation || "", ...values, firstPrice, lastPrice, evolution, evolutionPct];
+        line.eachCell({ includeEmpty: true }, (cell, column) => {
+          cell.border = border;
+          cell.alignment = { vertical: "middle", horizontal: column >= 3 ? "right" : "left", wrapText: column === 2 };
+          if (index % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F7F8" } };
+          if (column >= 3 && column < historyHeaders.length) cell.numFmt = euroFormat;
+        });
+        line.getCell(1).font = { bold: true };
+        line.getCell(historyHeaders.length).numFmt = "0.0%";
+        if (evolution != null) line.getCell(historyHeaders.length - 1).font = { bold: true, color: { argb: evolution > 0 ? "FFB3271F" : evolution < 0 ? "FF1E9E5A" : "FF374151" } };
+      });
+      historySheet.autoFilter = { from: "A5", to: `${lastColumnLetter}${5 + historyRows.length}` };
+    }
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     downloadBlob(`Comparatif_prix_achat_${todayInputDate()}.xlsx`, blob);
-    if (adminPurchaseStatus) adminPurchaseStatus.textContent = `Comparatif complet téléchargé : ${formatNumber(rows.length)} références.`;
+    if (adminPurchaseStatus) adminPurchaseStatus.textContent = purchaseHistory.dates.length
+      ? `Historique complet téléchargé : ${formatNumber(rows.length)} références sur ${purchaseHistory.dates.length} import(s).`
+      : `Comparatif complet téléchargé : ${formatNumber(rows.length)} références.`;
   } catch (error) {
     if (adminPurchaseStatus) adminPurchaseStatus.textContent = error.message || "Téléchargement du comparatif impossible.";
   } finally {
@@ -3696,6 +3761,7 @@ async function handleAdminPurchaseFile(file) {
     const result = await postService({ action: "importPurchasePriceExport", rows: JSON.stringify(rows) });
     importRefreshPending.purchase = true;
     adminPurchaseLastDiff = result.lastDiff || null;
+    adminPurchaseHistoryDates = Array.isArray(result.historyDates) ? result.historyDates : adminPurchaseHistoryDates;
     if (adminPurchaseStatus) {
       const s = adminPurchaseLastDiff?.summary || {};
       adminPurchaseStatus.textContent = `Comparatif mis à jour : ${formatNumber(s.hausse || 0)} hausse(s), ${formatNumber(s.baisse || 0)} baisse(s), ${formatNumber(s.rupture || 0)} rupture(s).`;
