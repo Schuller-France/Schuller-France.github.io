@@ -660,6 +660,7 @@ const adminPurchaseStatusSelect = document.querySelector("#adminPurchaseStatusSe
 const adminPurchaseSummary = document.querySelector("#adminPurchaseSummary");
 const adminPurchaseStatus = document.querySelector("#adminPurchaseStatus");
 const adminPurchaseBody = document.querySelector("#adminPurchaseBody");
+const adminPurchaseExport = document.querySelector("#adminPurchaseExport");
 const directionRefreshBtn = document.querySelector("#directionRefreshBtn");
 const directionStatus = document.querySelector("#directionStatus");
 const directionTotalCa = document.querySelector("#directionTotalCa");
@@ -3534,6 +3535,107 @@ function renderAdminPurchase() {
     </tr>
   `;
   }).join("");
+}
+
+async function exportAdminPurchaseComparatif() {
+  const rows = getAdminPurchaseSourceRows()
+    .map((row) => {
+      const gap = row.oldPa != null && row.newPa != null ? Number(row.newPa) - Number(row.oldPa) : null;
+      return { ...row, gap, gapPct: gap != null && Number(row.oldPa) ? gap / Number(row.oldPa) : null };
+    })
+    .sort((a, b) => String(a.ref || "").localeCompare(String(b.ref || ""), "fr", { numeric: true }));
+  if (!rows.length) {
+    if (adminPurchaseStatus) adminPurchaseStatus.textContent = "Aucune donnée à télécharger.";
+    return;
+  }
+
+  const originalLabel = adminPurchaseExport?.textContent || "Télécharger le comparatif complet";
+  if (adminPurchaseExport) {
+    adminPurchaseExport.disabled = true;
+    adminPurchaseExport.textContent = "Création du fichier…";
+  }
+  if (adminPurchaseStatus) adminPurchaseStatus.textContent = "Création du comparatif Excel complet…";
+
+  try {
+    const ExcelJS = await loadExcelJs();
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "Schuller Eh'Klar France";
+    workbook.created = new Date();
+    const sheet = workbook.addWorksheet("Comparatif complet", {
+      views: [{ state: "frozen", ySplit: 5, showGridLines: false }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    });
+    sheet.columns = [
+      { width: 15 }, { width: 46 }, { width: 17 }, { width: 15 }, { width: 16 }, { width: 15 },
+      { width: 16 }, { width: 14 }, { width: 13 }, { width: 13 }, { width: 15 },
+    ];
+
+    sheet.mergeCells("A1:K1");
+    sheet.getCell("A1").value = "Comparatif complet des prix d'achat";
+    sheet.getCell("A1").font = { bold: true, size: 20, color: { argb: "FF171717" } };
+    sheet.getCell("A1").alignment = { vertical: "middle" };
+    sheet.getRow(1).height = 30;
+    sheet.mergeCells("A2:K2");
+    sheet.getCell("A2").value = `Schuller Eh'Klar France · Exporté le ${new Date().toLocaleDateString("fr-FR")}`;
+    sheet.getCell("A2").font = { size: 10, color: { argb: "FF5F6B7A" } };
+
+    const summary = adminPurchaseLastDiff?.summary || {};
+    sheet.mergeCells("A3:K3");
+    sheet.getCell("A3").value = `${rows.length} références · ${summary.hausse || 0} hausse(s) · ${summary.baisse || 0} baisse(s) · ${summary.stable || 0} stable(s) · ${summary.nouveau || 0} nouveauté(s) · ${summary.rupture || 0} rupture(s)`;
+    sheet.getCell("A3").font = { bold: true, size: 10, color: { argb: "FF374151" } };
+
+    const headers = ["Référence", "Désignation", "Prix vente net", "Ancien PA", "Date ancien PA", "Nouveau PA", "Date nouveau PA", "Écart €", "Écart %", "Marge %", "Statut"];
+    const header = sheet.getRow(5);
+    header.values = headers;
+    header.height = 24;
+    header.eachCell((cell) => {
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE30613" } };
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+    });
+
+    const euroFormat = '#,##0.00 "€"';
+    const border = { bottom: { style: "thin", color: { argb: "FFE5E7EB" } } };
+    rows.forEach((item, index) => {
+      const line = sheet.getRow(6 + index);
+      line.values = [
+        String(item.ref || ""), item.designation || "",
+        item.sellingPrice != null ? Number(item.sellingPrice) : null,
+        item.oldPa != null ? Number(item.oldPa) : null,
+        item.oldDate || adminPurchaseLastDiff?.previousDate || "",
+        item.newPa != null ? Number(item.newPa) : null,
+        item.newDate || adminPurchaseLastDiff?.date || "",
+        item.gap, item.gapPct, item.margin != null ? Number(item.margin) : null,
+        ADMIN_PURCHASE_STATUS_LABELS[item.status] || item.status || "-",
+      ];
+      line.height = 20;
+      line.eachCell({ includeEmpty: true }, (cell, column) => {
+        cell.border = border;
+        cell.alignment = { vertical: "middle", horizontal: column >= 3 && column <= 10 ? "right" : "left", wrapText: column === 2 };
+        if (index % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F7F8" } };
+      });
+      line.getCell(1).font = { bold: true };
+      [3, 4, 6, 8].forEach((column) => { line.getCell(column).numFmt = euroFormat; });
+      [9, 10].forEach((column) => { line.getCell(column).numFmt = "0.0%"; });
+      const statusColor = item.status === "hausse" || (item.margin != null && item.margin < 0.3)
+        ? "FFB3271F"
+        : item.status === "baisse" ? "FF1E9E5A" : item.status === "rupture" ? "FF2F5FD6" : "FF374151";
+      line.getCell(11).font = { bold: true, color: { argb: statusColor } };
+    });
+
+    sheet.autoFilter = { from: "A5", to: `K${5 + rows.length}` };
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    downloadBlob(`Comparatif_prix_achat_${todayInputDate()}.xlsx`, blob);
+    if (adminPurchaseStatus) adminPurchaseStatus.textContent = `Comparatif complet téléchargé : ${formatNumber(rows.length)} références.`;
+  } catch (error) {
+    if (adminPurchaseStatus) adminPurchaseStatus.textContent = error.message || "Téléchargement du comparatif impossible.";
+  } finally {
+    if (adminPurchaseExport) {
+      adminPurchaseExport.disabled = false;
+      adminPurchaseExport.textContent = originalLabel;
+    }
+  }
 }
 
 function fixSheetDimensions(sheet) {
@@ -17492,6 +17594,7 @@ if (adminPurchaseDropzone) {
 }
 
 adminPurchaseSearch?.addEventListener("input", () => renderAdminPurchase());
+adminPurchaseExport?.addEventListener("click", exportAdminPurchaseComparatif);
 adminPurchaseStatusSelect?.addEventListener("change", () => setAdminPurchaseStatusFilter(adminPurchaseStatusSelect.value));
 adminPurchaseSummary?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-admin-purchase-filter]");
