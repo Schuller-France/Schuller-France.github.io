@@ -1097,14 +1097,14 @@ function postService(parameters) {
 }
 
 async function executePostService(parameters) {
-  const { skipSessionToken = false, timeoutMs, background = false, __googleRetries, ...payload } = parameters;
+  const { skipSessionToken = false, timeoutMs, background = false, __googleRetries, __forceAppsScript = false, ...payload } = parameters;
   const visibleSyncRequest = background ? 0 : ++latestVisibleSyncRequest;
   const updateVisibleSync = (state, message) => {
     if (visibleSyncRequest && visibleSyncRequest === latestVisibleSyncRequest) setSyncStatus(state, message);
   };
   updateVisibleSync("syncing", "Synchro...");
   const action = String(payload.action || "");
-  const targetEndpoint = endpointForAction(action);
+  const targetEndpoint = __forceAppsScript ? tariffConfig.endpoint : endpointForAction(action);
   if (!targetEndpoint) {
     updateVisibleSync("local", "Local");
     throw new Error("Service indisponible.");
@@ -11094,7 +11094,13 @@ async function sendOffrePrixEmail() {
 async function loadPriceOffers() {
   if (offrePrixHistoryList) offrePrixHistoryList.innerHTML = `<p class="admin-prenet-status">Chargement...</p>`;
   try {
-    const result = await postService({ action: "getPriceOffers" });
+    let result;
+    try {
+      result = await postService({ action: "getPriceOffers" });
+    } catch (firebaseError) {
+      if (offrePrixHistoryList) offrePrixHistoryList.innerHTML = `<p class="admin-prenet-status">Le relais est lent, chargement direct de l'historique...</p>`;
+      result = await executePostService({ action: "getPriceOffers", __forceAppsScript: true, timeoutMs: 120000 });
+    }
     priceOffers = Array.isArray(result.offers) ? result.offers : [];
     priceOffersLoaded = true;
     renderOffrePrixSectorFilter();
