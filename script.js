@@ -613,6 +613,11 @@ const checkingObjectiveTrend = document.querySelector("#checkingObjectiveTrend")
 const checkingObjectiveProgress = document.querySelector("#checkingObjectiveProgress");
 const checkingObjectiveProgressBar = document.querySelector("#checkingObjectiveProgressBar");
 const checkingObjectiveDetail = document.querySelector("#checkingObjectiveDetail");
+const checkingTeamGoalCount = document.querySelector("#checkingTeamGoalCount");
+const checkingTeamGoalBadge = document.querySelector("#checkingTeamGoalBadge");
+const checkingTeamGoalProgress = document.querySelector("#checkingTeamGoalProgress");
+const checkingTeamGoalProgressBar = document.querySelector("#checkingTeamGoalProgressBar");
+const checkingTeamGoalDetail = document.querySelector("#checkingTeamGoalDetail");
 const checkingSource = document.querySelector("#checkingSource");
 const checkingUpdatedAt = document.querySelector("#checkingUpdatedAt");
 const statsClientFilter = document.querySelector("#statsClientFilter");
@@ -2109,6 +2114,10 @@ function renderAdminChecking() {
   const ytdDeltaTotal = ytdActualTotal - previousYtdTotal;
   const objectiveRate = monthlyObjectiveTotal > 0 ? (revenueTotal / monthlyObjectiveTotal) * 100 : 0;
   const objectiveProgress = Math.max(0, Math.min(100, objectiveRate));
+  const teamGoalRows = assignedRows.filter((row) => Number(row.monthlyObjective) > 0);
+  const teamGoalReached = teamGoalRows.filter((row) => Number(row.revenue) >= Number(row.monthlyObjective)).length;
+  const teamGoalRate = teamGoalRows.length ? (teamGoalReached / teamGoalRows.length) * 100 : 0;
+  const teamGoalRemaining = Math.max(0, teamGoalRows.length - teamGoalReached);
   if (checkingOkCount) checkingOkCount.textContent = String(rows.length);
   if (checkingWarnCount) checkingWarnCount.textContent = String(warnCount);
   checkingRevenueTotal.textContent = wholeCurrencyFormatter.format(roundMoney(revenueTotal));
@@ -2120,6 +2129,14 @@ function renderAdminChecking() {
   if (checkingObjectiveProgress) checkingObjectiveProgress.setAttribute("aria-valuenow", String(Math.round(objectiveProgress)));
   if (checkingObjectiveProgressBar) checkingObjectiveProgressBar.style.width = `${objectiveProgress}%`;
   if (checkingObjectiveDetail) checkingObjectiveDetail.textContent = `${wholeCurrencyFormatter.format(roundMoney(revenueTotal))} réalisés sur ${wholeCurrencyFormatter.format(roundMoney(monthlyObjectiveTotal))}`;
+  if (checkingTeamGoalCount) checkingTeamGoalCount.textContent = `${teamGoalReached} / ${teamGoalRows.length}`;
+  if (checkingTeamGoalBadge) {
+    checkingTeamGoalBadge.textContent = teamGoalReached === teamGoalRows.length && teamGoalRows.length ? "Toute l'équipe" : `${teamGoalRemaining} à accompagner`;
+    checkingTeamGoalBadge.classList.toggle("is-positive", teamGoalReached === teamGoalRows.length && teamGoalRows.length > 0);
+  }
+  if (checkingTeamGoalProgress) checkingTeamGoalProgress.setAttribute("aria-valuenow", String(Math.round(teamGoalRate)));
+  if (checkingTeamGoalProgressBar) checkingTeamGoalProgressBar.style.width = `${Math.max(0, Math.min(100, teamGoalRate))}%`;
+  if (checkingTeamGoalDetail) checkingTeamGoalDetail.textContent = `${teamGoalRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % de l'équipe a atteint son objectif mensuel`;
   if (checkingSource) checkingSource.textContent = getAdminStatsMonthLabel(stats);
   checkingUpdatedAt.textContent = getAdminStatsMonthLabel(stats);
   checkingStatus.textContent = warnCount ? `${warnCount} à surveiller` : "Tout est OK";
