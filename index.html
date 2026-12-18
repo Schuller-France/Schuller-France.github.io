@@ -20,22 +20,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="application-name" content="Schuller" />
     <meta name="msapplication-TileColor" content="#e30613" />
-    <link rel="manifest" href="manifest.webmanifest?v=20261216historiqueoffres1" />
-    <link rel="icon" href="assets/favicon.ico?v=20261216historiqueoffres1" sizes="any" />
-    <link rel="icon" href="assets/favicon-32.png?v=20261216historiqueoffres1" type="image/png" sizes="32x32" />
-    <link rel="icon" href="assets/favicon-16.png?v=20261216historiqueoffres1" type="image/png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261216historiqueoffres1" />
+    <link rel="manifest" href="manifest.webmanifest?v=20261218notifications1" />
+    <link rel="icon" href="assets/favicon.ico?v=20261218notifications1" sizes="any" />
+    <link rel="icon" href="assets/favicon-32.png?v=20261218notifications1" type="image/png" sizes="32x32" />
+    <link rel="icon" href="assets/favicon-16.png?v=20261218notifications1" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261218notifications1" />
     <title>Saisie de commande</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css?v=20261216historiqueoffres1" />
+    <link rel="stylesheet" href="style.css?v=20261218notifications1" />
   </head>
   <body>
     <section class="login-view" id="loginView" aria-labelledby="loginTitle">
       <img class="login-logo" src="assets/schuller-logo.png" alt="Schuller Eh'Klar" />
-      <script src="assets/splash.js?v=20261216historiqueoffres1" data-wordmark="assets/wordmark.png" data-logo-selector=".login-logo" data-skip-if-session="schullerRememberedSession,orderEntryUser"></script>
+      <script src="assets/splash.js?v=20261218notifications1" data-wordmark="assets/wordmark.png" data-logo-selector=".login-logo" data-skip-if-session="schullerRememberedSession,orderEntryUser"></script>
       <form class="login-card" id="loginForm">
         <p class="eyebrow">Schuller Eh'Klar France</p>
         <h1 id="loginTitle">Connexion commercial</h1>
@@ -1695,13 +1695,20 @@
         </section>
         <section class="dashboard-grid admin-metrics admin-stats-summary" aria-label="Résumé statistiques">
           <article class="panel metric-card admin-revenue-card"><span>Chiffre d'affaires du mois</span><strong id="checkingRevenueTotal">0 €</strong><small id="checkingUpdatedAt">Juillet 2026</small></article>
-          <article class="panel admin-notifications-card" aria-labelledby="adminNotificationsTitle">
-            <div class="admin-notifications-head">
-              <span id="adminNotificationsTitle">Notifications</span>
+        </section>
+        <section class="panel admin-notifications-card" aria-labelledby="adminNotificationsTitle">
+          <div class="admin-notifications-head">
+            <div class="admin-notifications-title">
+              <p class="step">À traiter maintenant</p>
+              <h2 id="adminNotificationsTitle">Centre de notifications</h2>
+              <span>Stocks critiques et relances échues, visibles en un seul coup d'œil.</span>
+            </div>
+            <div class="admin-notifications-total">
+              <span>Alertes actives</span>
               <b class="admin-notifications-count" id="adminNotificationsCount">0</b>
             </div>
-            <div class="admin-notifications-list" id="adminNotificationsList"><p class="admin-notifications-empty">Chargement…</p></div>
-          </article>
+          </div>
+          <div class="admin-notifications-list" id="adminNotificationsList"><p class="admin-notifications-empty">Chargement…</p></div>
         </section>
         <section class="panel admin-log-panel">
           <div class="panel-heading">
@@ -2612,13 +2619,13 @@
       <button type="button" id="pwaUpdateRefresh">Mettre a jour maintenant</button>
     </div>
 
-    <script src="tarifs.js?v=20261216historiqueoffres1" charset="UTF-8"></script>
+    <script src="tarifs.js?v=20261218notifications1" charset="UTF-8"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-    <script src="script.js?v=20261216historiqueoffres1" charset="UTF-8"></script>
-    <script src="assets/guide-data.js?v=20261216historiqueoffres1" charset="UTF-8"></script>
-    <script src="assets/guide-produits.js?v=20261216historiqueoffres1" charset="UTF-8"></script>
+    <script src="script.js?v=20261218notifications1" charset="UTF-8"></script>
+    <script src="assets/guide-data.js?v=20261218notifications1" charset="UTF-8"></script>
+    <script src="assets/guide-produits.js?v=20261218notifications1" charset="UTF-8"></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
