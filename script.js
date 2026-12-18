@@ -603,10 +603,16 @@ const adminActivityFeed = document.querySelector("#adminActivityFeed");
 const resetAdminDashboard = document.querySelector("#resetAdminDashboard");
 const refreshAdminChecking = document.querySelector("#refreshAdminChecking");
 const adminCheckingBody = document.querySelector("#adminCheckingBody");
+const adminCheckingTotal = document.querySelector("#adminCheckingTotal");
 const checkingStatus = document.querySelector("#checkingStatus");
 const checkingOkCount = document.querySelector("#checkingOkCount");
 const checkingWarnCount = document.querySelector("#checkingWarnCount");
 const checkingRevenueTotal = document.querySelector("#checkingRevenueTotal");
+const checkingObjectiveRate = document.querySelector("#checkingObjectiveRate");
+const checkingObjectiveTrend = document.querySelector("#checkingObjectiveTrend");
+const checkingObjectiveProgress = document.querySelector("#checkingObjectiveProgress");
+const checkingObjectiveProgressBar = document.querySelector("#checkingObjectiveProgressBar");
+const checkingObjectiveDetail = document.querySelector("#checkingObjectiveDetail");
 const checkingSource = document.querySelector("#checkingSource");
 const checkingUpdatedAt = document.querySelector("#checkingUpdatedAt");
 const statsClientFilter = document.querySelector("#statsClientFilter");
@@ -2094,9 +2100,26 @@ function renderAdminChecking() {
 
   const warnCount = rows.filter((row) => !row.ok && !row.isUnassigned).length;
   const revenueTotal = getAdminTotalRevenueFromDrive(stats);
+  const assignedRows = rows.filter((row) => !row.isUnassigned);
+  const monthlyObjectiveTotal = assignedRows.reduce((sum, row) => sum + (Number(row.monthlyObjective) || 0), 0);
+  const monthDeltaTotal = revenueTotal - monthlyObjectiveTotal;
+  const ytdObjectiveTotal = assignedRows.reduce((sum, row) => sum + (Number(row.ytdObjective) || 0), 0);
+  const ytdActualTotal = assignedRows.reduce((sum, row) => sum + (Number(row.ytdActual) || 0), 0);
+  const previousYtdTotal = assignedRows.reduce((sum, row) => sum + (Number(row.previousYtd) || 0), 0);
+  const ytdDeltaTotal = ytdActualTotal - previousYtdTotal;
+  const objectiveRate = monthlyObjectiveTotal > 0 ? (revenueTotal / monthlyObjectiveTotal) * 100 : 0;
+  const objectiveProgress = Math.max(0, Math.min(100, objectiveRate));
   if (checkingOkCount) checkingOkCount.textContent = String(rows.length);
   if (checkingWarnCount) checkingWarnCount.textContent = String(warnCount);
   checkingRevenueTotal.textContent = wholeCurrencyFormatter.format(roundMoney(revenueTotal));
+  if (checkingObjectiveRate) checkingObjectiveRate.textContent = `${objectiveRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+  if (checkingObjectiveTrend) {
+    checkingObjectiveTrend.textContent = monthDeltaTotal >= 0 ? "Objectif atteint" : `${wholeCurrencyFormatter.format(roundMoney(Math.abs(monthDeltaTotal)))} à réaliser`;
+    checkingObjectiveTrend.classList.toggle("is-positive", monthDeltaTotal >= 0);
+  }
+  if (checkingObjectiveProgress) checkingObjectiveProgress.setAttribute("aria-valuenow", String(Math.round(objectiveProgress)));
+  if (checkingObjectiveProgressBar) checkingObjectiveProgressBar.style.width = `${objectiveProgress}%`;
+  if (checkingObjectiveDetail) checkingObjectiveDetail.textContent = `${wholeCurrencyFormatter.format(roundMoney(revenueTotal))} réalisés sur ${wholeCurrencyFormatter.format(roundMoney(monthlyObjectiveTotal))}`;
   if (checkingSource) checkingSource.textContent = getAdminStatsMonthLabel(stats);
   checkingUpdatedAt.textContent = getAdminStatsMonthLabel(stats);
   checkingStatus.textContent = warnCount ? `${warnCount} à surveiller` : "Tout est OK";
@@ -2113,6 +2136,20 @@ function renderAdminChecking() {
       <td>${row.isUnassigned ? "--" : (row.previousYtd ? formatAdminDelta(row.ytdDelta) : "--")}</td>
     </tr>
   `).join("");
+  if (adminCheckingTotal) {
+    adminCheckingTotal.innerHTML = `
+      <tr>
+        <td><strong>Total équipe</strong></td>
+        <td>${escapeHtml(`${assignedRows.length} commerciaux · tous secteurs`)}</td>
+        <td><strong>${escapeHtml(wholeCurrencyFormatter.format(roundMoney(revenueTotal)))}</strong></td>
+        <td>${escapeHtml(wholeCurrencyFormatter.format(roundMoney(monthlyObjectiveTotal)))}</td>
+        <td>${formatAdminDelta(monthDeltaTotal)}</td>
+        <td>${escapeHtml(wholeCurrencyFormatter.format(roundMoney(ytdObjectiveTotal)))}<small>Actuel ${escapeHtml(wholeCurrencyFormatter.format(roundMoney(ytdActualTotal)))}</small></td>
+        <td>${escapeHtml(wholeCurrencyFormatter.format(roundMoney(previousYtdTotal)))}</td>
+        <td>${formatAdminDelta(ytdDeltaTotal)}</td>
+      </tr>
+    `;
+  }
 }
 
 function resetTarifForm() {
